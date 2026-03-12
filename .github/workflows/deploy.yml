@@ -1,0 +1,39 @@
+name: Deploy Container App
+
+on:
+repository_dispatch:
+types: [deploy-fastapi]
+
+jobs:
+terraform-deploy:
+runs-on: ubuntu-latest
+
+```
+steps:
+  - name: Checkout Terraform Repository
+    uses: actions/checkout@v4
+
+  - name: Azure Login
+    uses: azure/login@v1
+    with:
+      creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+  - name: Setup Terraform
+    uses: hashicorp/setup-terraform@v3
+
+  - name: Terraform Init
+    working-directory: app/api_container_app
+    run: terraform init
+
+  - name: Terraform Plan
+    working-directory: app/api_container_app
+    run: |
+      terraform plan \
+      -var="container_image=${{ github.event.client_payload.image_name }}:${{ github.event.client_payload.image_tag }}"
+
+  - name: Terraform Apply
+    working-directory: app/api_container_app
+    run: |
+      terraform apply -auto-approve \
+      -var="container_image=${{ github.event.client_payload.image_name }}:${{ github.event.client_payload.image_tag }}"
+```
